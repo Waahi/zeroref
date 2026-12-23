@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zeroref"
+version = "0.6.0"
+description = "Equivalence validation of simulated treatment effects: zero-reference threshold, precision lower bound, separation counts, expected loss of decision rules, matched neutral texts, and the matched-control comparison with its test and results table"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+dependencies = ["numpy", "scipy", "pandas"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+tokens = ["tokenizers"]
+
+[project.scripts]
+zeroref = "zeroref.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,22 @@
+text_id,group,text
+library_control,library,
+library_benefit,library,"The next page of the survey says:
+> The town council is considering longer opening hours for the public library.
+> 
+> Under the plan, the library would stay open until nine in the evening on four days a week. Families who work during the day could then borrow books, use the computers and attend reading groups after dinner."
+library_cost,library,"The next page of the survey says:
+> The town council is considering longer opening hours for the public library.
+> 
+> The plan would cost each household about twelve dollars a year. The council says that the money would pay for two more members of staff and for lighting and heating in the evening.
+> 
+> A decision is expected in the spring."
+transit_story,transit,"The next page of the survey says:
+> Maria takes the bus to the hospital where she works as a nurse. When the route was cut last year, her trip grew from twenty minutes to more than an hour.
+The participant answers the question
+The next page of the survey says:
+> She now leaves home before her children wake up. Her employer has moved two of her shifts, and she is looking for a flat closer to work."
+transit_figures,transit,"The next page of the survey says:
+> Ridership on the bus route fell by a third over five years. The operator reports that one trip now costs three times the price of a ticket.
+The participant answers the question
+The next page of the survey says:
+> The money saved by ending the route would keep four other routes running at their present frequency, according to the operator's own estimate."
