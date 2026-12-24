@@ -9,7 +9,7 @@ import archive
 import sdc
 import study1
 
-OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "zeroref_check.md"
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / "zeroref_check.md"
 
 
 # The earlier bootstrap drew the 1,678-contrast all-pairs table (70 clusters, 2,000 resamples)
@@ -76,8 +76,8 @@ rows.append(("SDC +/-0.20: passing interventions are #6, 8, 11, 12, 21, 23, 24, 
 for (_, r), (label, line, stated) in zip(st["targets"].iterrows(),
                                          [("Andre average effect", 61, 0.053), ("Andre gradient", 62, 0.061),
                                           ("Geiger average effect", 63, 0.080), ("Geiger gradient", 64, 0.085)]):
-    add(f"Audit {label}: zero-reference threshold", stated, "Table 6", r["T0"], 3)
-add("Audit +/-0.10: zero reference passes (of 4)", 4, "Table 6", st["at_0.10"]["zero_passing"])
+    add(f"Audit {label}: zero-reference threshold", stated, "Table S6.6, panel B", r["T0"], 3)
+add("Audit +/-0.10: zero reference passes (of 4)", 4, "Table S6.6, panel B", st["at_0.10"]["zero_passing"])
 
 ok = sum(r[4] for r in rows)
 lines = [

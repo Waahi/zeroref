@@ -98,6 +98,16 @@ def holm(p, alpha=0.05):
     return adjusted, adjusted <= alpha
 
 
+def holm_family(out, family=None):
+    """out, one row per model with its p, with the column p_holm added: p adjusted over the models of the family (all when None).
+    An empty p counts as 1 in the family and keeps an empty p_holm; a model outside the family gets NaN."""
+    inside = np.ones(len(out), bool) if family is None else out["model"].isin(family).to_numpy()
+    out["p_holm"] = np.nan
+    adjusted = holm(out.loc[inside, "p"].fillna(1.0))[0]
+    out.loc[inside, "p_holm"] = np.where(out.loc[inside, "p"].notna(), adjusted, np.nan)
+    return out
+
+
 def matched(table, rows=99_999, seed=20261219, holm_models=None, experiment_order="sorted"):
     """One row per model: A, r0 of both arms, the three p-values, their maximum p, and p_holm for the models in
     holm_models. The family is every model of the table when holm_models is None, and p_holm is NaN for a model outside
@@ -127,9 +137,4 @@ def matched(table, rows=99_999, seed=20261219, holm_models=None, experiment_orde
         t = test(real, control, b, study, signed[S])
         out.append(dict(model=model, A=t[0], r0_real=alignment(real, b, study),
                         r0_control=alignment(control, b, study), p_exchange=t[2], p_scaled_exchange=t[3], p_influence=t[4], p=t[1]))
-    out = pd.DataFrame(out)
-    out["p_holm"] = np.nan
-    inside = out["model"].isin(family).to_numpy()
-    adjusted = holm(out.loc[inside, "p"].fillna(1.0))[0]
-    out.loc[inside, "p_holm"] = np.where(out.loc[inside, "p"].notna(), adjusted, np.nan)
-    return out[OUTPUT]
+    return holm_family(pd.DataFrame(out), family)[OUTPUT]

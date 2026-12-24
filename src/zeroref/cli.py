@@ -1,4 +1,4 @@
-"""Command line. python -m zeroref --help, python -m zeroref scale --help and so on for sham, matched, report and neutral list the options.
+"""Command line. python -m zeroref --help, python -m zeroref scale --help and so on for sham, matched, report, calibrated, decision and neutral list the options.
 
 Before the simulation, human estimates (and, if known, the planned simulated standard error SE_m):
     python -m zeroref benchmark.csv --design independent --delta 0.2 0.1
@@ -19,6 +19,11 @@ Registered matched-control test of A per model, one long table of contrasts, Hol
 The same test with passes, alignment, error differences and intervals, the columns of the results table (the table also
 needs se_h, se_real and se_control; Holm over every model of the table unless --holm names the family):
     python -m zeroref report examples/matched_127.csv --holm qwen3.8-27b gemma-4-31b-it olmo-3-7b-instruct --out result.csv
+Calibrated passes of both arms where the zero reference fails, with the test and the interval of their difference, same table:
+    python -m zeroref calibrated examples/matched_127.csv --holm qwen3.8-27b gemma-4-31b-it olmo-3-7b-instruct
+Break-even cost ratio h / f of the acceptance rules, and the experiments with the largest predicted size, same table:
+    python -m zeroref decision break-even examples/matched_127.csv --cost-ratio 4 8 --odds 1
+    python -m zeroref decision choice examples/matched_127.csv --share 0.25
 The content claim from the same table:
     python -m zeroref contrasts.csv --design independent --delta 0.2 --claim content --matched examples/matched_127.csv --holm qwen3.8-27b gemma-4-31b-it olmo-3-7b-instruct
 Neutral texts of the form and length of the stimuli, for a matched control arm (lengths in words, or in tokens with --tokenizer):
@@ -35,6 +40,7 @@ from scipy.stats import norm
 
 from .arms import ARM_INPUTS, match_arms, scale, sham
 from .bounds import LABELS, group_bounds
+from .calibrated import break_even, calibrated_passes, choose_experiments
 from .claims import CLAIMS, claim_counts, claim_table, content_evidence, direction_meaning, required_evidence
 from .core import (
     DESIGNS, DIRECTIONS, EXPERIMENT_ORDERS, Z_DEFAULT, Z_EXACT, contrast_table, critical_value, decides, dof_coverage, report, sample_size,
@@ -77,6 +83,10 @@ def main(argv=None):
         return matched_command(argv[1:])
     if argv[:1] == ["report"]:
         return report_command(argv[1:])
+    if argv[:1] == ["calibrated"]:
+        return calibrated_command(argv[1:])
+    if argv[:1] == ["decision"]:
+        return decision_command(argv[1:])
     if argv[:1] == ["neutral"]:
         return neutral_command(argv[1:])
     return check_command(argv)
@@ -341,6 +351,62 @@ def report_command(argv):
     ap.add_argument("--out", help="write the result to this file instead of the standard output")
     a = ap.parse_args(argv)
     out = matched_report(pd.read_csv(a.table), a.rows, a.seed, a.n_boot, a.boot_seed, a.holm, a.delta, a.z, a.experiment_order)
+    if a.out:
+        out.to_csv(a.out, index=False, lineterminator="\n")
+    else:
+        print(out.to_csv(index=False, lineterminator="\n"), end="")
+
+
+def calibrated_command(argv):
+    ap = argparse.ArgumentParser(prog="zeroref calibrated", formatter_class=RAW,
+                                 description="Calibrated passes where the zero reference fails, per model: both arms (held-out slope, zero where negative), "
+                                             "their difference with its interval, the one-sided p-values of exchange and sign, their maximum p, and Holm adjustment.")
+    ap.add_argument("table", help="columns model, experiment, contrast, b, real, control, se_h, se_real, se_control; experiment holds the resampled units")
+    ap.add_argument("--holm", nargs="+", metavar="MODEL", help="models of the Holm family; default all models in the table")
+    ap.add_argument("--delta", type=float, default=0.20, help="margin of the passes")
+    ap.add_argument("--z", type=float, default=Z_DEFAULT, help="critical value of the equivalence interval and the zero reference")
+    ap.add_argument("--rows", type=int, default=99_999, help="random sign rows of the test after the observed one")
+    ap.add_argument("--seed", type=int, default=20261219, help="seed of the signs of the test")
+    ap.add_argument("--n-boot", type=int, default=10_000, help="resamples of the experiments for the interval; 0 leaves the interval out")
+    ap.add_argument("--boot-seed", type=int, default=20261220, help="seed of the resampling of experiments")
+    ap.add_argument("--experiment-order", choices=EXPERIMENT_ORDERS, default="sorted",
+                    help="numbering of the experiments for the random signs and the resamples: sorted by their labels, whatever the order of the rows (default), or by first appearance in the table")
+    ap.add_argument("--out", help="write the result to this file instead of the standard output")
+    a = ap.parse_args(argv)
+    out = calibrated_passes(pd.read_csv(a.table), a.rows, a.seed, a.n_boot, a.boot_seed, a.holm, a.delta, a.z, a.experiment_order)
+    if a.out:
+        out.to_csv(a.out, index=False, lineterminator="\n")
+    else:
+        print(out.to_csv(index=False, lineterminator="\n"), end="")
+
+
+def decision_command(argv):
+    ap = argparse.ArgumentParser(prog="zeroref decision", formatter_class=RAW,
+                                 description="Use of the simulated effects in two decisions, per model. break-even: accepted shares h (real) and f (control) of the "
+                                             "rules T, TN, TD2, D and calibrated TN, h / f with its interval, and whether the loss is below that of accept none "
+                                             "(cost ratio x odds < h / f). choice: mean human effect in the predicted direction of the experiments with the "
+                                             "largest predicted size, of all experiments, and the difference, with intervals.")
+    ap.add_argument("quantity", choices=("break-even", "choice"))
+    ap.add_argument("table", help="columns model, experiment, contrast, b, real, control, se_h, se_real, se_control; experiment holds the resampled units")
+    ap.add_argument("--delta", type=float, default=0.20, help="break-even: margin of the passes")
+    ap.add_argument("--z", type=float, default=Z_DEFAULT, help="break-even: critical value of the equivalence interval, the zero reference and the one-sided direction test")
+    ap.add_argument("--cost-ratio", type=float, nargs="+", default=[1.0], help="break-even: cost of one false acceptance over the cost of one miss")
+    ap.add_argument("--odds", type=float, default=1.0, help="break-even: prior odds of a nonresponsive to an acceptable simulator")
+    ap.add_argument("--share", type=float, default=0.25, help="choice: share of the experiments chosen")
+    ap.add_argument("--uncalibrated", action="store_true", help="choice: predicted size |m| in place of the calibrated size |c m|")
+    ap.add_argument("--choose-from", metavar="COLUMN", default="experiment",
+                    help="choice: column of the experiments to choose from, when a unit of the column experiment holds several of them")
+    ap.add_argument("--n-boot", type=int, default=10_000, help="resamples of the experiments for the intervals; 0 leaves the intervals out")
+    ap.add_argument("--boot-seed", type=int, default=20261220, help="seed of the resampling of experiments")
+    ap.add_argument("--experiment-order", choices=EXPERIMENT_ORDERS, default="sorted",
+                    help="numbering of the experiments for the resamples: sorted by their labels, whatever the order of the rows (default), or by first appearance in the table")
+    ap.add_argument("--out", help="write the result to this file instead of the standard output")
+    a = ap.parse_args(argv)
+    table = pd.read_csv(a.table)
+    if a.quantity == "break-even":
+        out = break_even(table, a.cost_ratio, a.odds, a.n_boot, a.boot_seed, a.delta, a.z, a.experiment_order)
+    else:
+        out = choose_experiments(table, a.share, not a.uncalibrated, a.choose_from, a.n_boot, a.boot_seed, a.experiment_order)
     if a.out:
         out.to_csv(a.out, index=False, lineterminator="\n")
     else:

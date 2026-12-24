@@ -1,5 +1,6 @@
 from .arms import match_arms, scale, sham, sign_flip_p, single_contrasts
 from .bounds import group_bounds, upper_bounds
+from .calibrated import break_even, calibrated_passes, choose_experiments
 from .claims import CLAIMS, claim_counts, claim_table, content_evidence, direction_meaning, required_evidence
 from .core import (
     DESIGNS,
@@ -45,4 +46,4 @@ from .matched import matched
 from .matched_report import matched_report
 from .neutral import neutral_text, neutral_texts, token_counter
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
