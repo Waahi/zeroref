@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zeroref"
-version = "0.7.0"
-description = "Equivalence validation of simulated treatment effects: zero-reference threshold, precision lower bound, separation counts, expected loss of decision rules, matched neutral texts, the matched-control comparison with its test and results table, calibrated passes, break-even cost ratios, and choice of experiments"
+version = "0.8.0"
+description = "Equivalence validation of simulated treatment effects: zero-reference threshold, precision lower bound, separation counts, expected loss of decision rules, matched neutral texts, the matched-control comparison with its test and results table, calibrated passes, break-even cost ratios, choice of experiments, and case-by-case or all-or-none use of simulated effects set on past experiments"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
 dependencies = ["numpy", "scipy", "pandas"]

@@ -42,8 +42,19 @@ from .core import (
     threshold,
 )
 from .cost import RULES, error_rates, expected_loss, human_sample_size, pass_probabilities, shrunken_effects, state_rates, switch_points
+from .decision import (
+    COST_RATIOS,
+    all_or_none,
+    case_by_case,
+    decision_curve,
+    design_check,
+    experiments_needed,
+    required_correlation,
+    simulator_test,
+    stated_risk,
+)
 from .matched import matched
 from .matched_report import matched_report
 from .neutral import neutral_text, neutral_texts, token_counter
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
