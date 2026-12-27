@@ -1,4 +1,4 @@
-"""Case-by-case or all-or-none use of simulated intervention effects, set on past experiments.
+"""Two-step method or all-or-none use of simulated intervention effects, set on past experiments.
 
 One contrast is the difference between two groups of an experiment and stands for one intervention. For each contrast
     b_H, SE_H   human estimate and standard error, in human SD units
@@ -11,11 +11,11 @@ direction -cost_ratio, the human experiment 0, and a contrast with b_H = 0 score
 the probability of a wrong direction is below 1 / (1 + cost_ratio). avg(x) below is the mean of x within each past experiment,
 then over the past experiments with equal weight.
 
-Case by case, two steps:
+Two-step method (case_by_case), the test and then the risk rule:
     1. test of the simulator. x_e is the mean of m b_H in past experiment e, and T = sum x_e. The signs of the x_e are drawn at
        random, one per experiment, and p = (1 + draws with a sum at least T) / (draws + 1). The products are not centred. A
        simulator that does not pass at the 5 percent level leaves every new contrast to the human experiment.
-    2. stated risk of each new contrast. S_xx = max(avg m^2 - avg SE_m^2, 0), S_yy = max(avg b_H^2 - avg SE_H^2, 0) and
+    2. risk rule: the stated risk of each new contrast. S_xx = max(avg m^2 - avg SE_m^2, 0), S_yy = max(avg b_H^2 - avg SE_H^2, 0) and
        S_xy = avg(m b_H), limited to +-sqrt(S_xx S_yy). With k = S_xy / (S_xx + SE_m^2), 0 where the denominator is 0, and
        v = max(S_yy - S_xy k, 1e-12), the risk is Phi(-|k m| / sqrt(v)): the probability that the true effect has the other
        direction than k m when true and simulated effects are jointly normal with mean zero. Act on sign(k m) when the risk
@@ -170,7 +170,7 @@ def _score(direction, b_H, cost_ratio):
 
 def decision_curve(b_H, SE_H, m, SE_m, experiment, past_experiments, splits=2000, cost_ratio=COST_RATIOS, draws=999, seed=None,
                    experiment_order="sorted"):
-    """Net benefit per 100 decisions of case-by-case use, all-or-none use and following everything, over cost ratios, from
+    """Net benefit per 100 decisions of the two-step method, all-or-none use and following everything, over cost ratios, from
     repeated splits of a team's own past experiments.
 
     In each split past_experiments experiments are drawn at random as the past ones (those with the smallest of one uniform

@@ -1,4 +1,4 @@
-"""Example 10: case-by-case or all-or-none use of simulated effects, synthetic data.
+"""Example 10: two-step method or all-or-none use of simulated effects, synthetic data.
 
 A team has 40 past experiments with three contrasts each, with human and simulated results, and five new contrasts with
 simulated results only.
